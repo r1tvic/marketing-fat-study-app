@@ -1,5 +1,7 @@
 # Marketing FAT Study App
 
+**Live:** https://ritvic-marketing.vercel.app
+
 A single-page study app for BMGT104L Marketing Management (VIT Chennai): complete theory notes for all modules plus 213 flashcards.
 
 ## Features

@@ -36,8 +36,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .route{position:relative;overflow-x:auto;scroll-snap-type:x proximity;padding:8px max(4vw,14px) 12px}
 .track{position:relative;display:flex;gap:0;min-width:760px}
 .track:before{content:"";position:absolute;left:28px;right:28px;top:19px;height:8px;border-radius:8px;background:var(--line)}
-.fill{position:absolute;left:28px;top:19px;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--red),var(--blue),var(--amber),var(--green));transition:width .5s}
-.st{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 2px;scroll-snap-align:center;min-height:44px}
+.fill{position:absolute;z-index:0;left:28px;top:19px;height:8px;border-radius:8px;background:linear-gradient(90deg,var(--red),var(--blue),var(--amber),var(--green));transition:width .5s}
+.st{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;padding:6px 2px;scroll-snap-align:center;min-height:44px}
 .st b{width:30px;height:30px;border-radius:50%;background:var(--bg);border:5px solid var(--c);display:grid;place-items:center;font-size:12px;font-weight:800;transition:transform .2s}
 .st[aria-current=true] b{background:var(--c);color:#fff;transform:scale(1.18)}
 .st span{font-size:13px;font-weight:600;white-space:nowrap}
