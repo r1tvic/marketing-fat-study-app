@@ -26,6 +26,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .bar{display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);flex-wrap:wrap}
 .brand{font-weight:800;font-size:19px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
 .brand i{width:14px;height:14px;border-radius:50%;border:4px solid var(--red);display:inline-block}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--soft);padding:5px 11px;border:1.5px solid var(--line);border-radius:999px;margin-right:auto;white-space:nowrap}
+.live[hidden]{display:none}.live b{color:var(--ink);font-variant-numeric:tabular-nums}
+.live i{width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 0 #16a34a80;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px #16a34a00}100%{box-shadow:0 0 0 0 #16a34a00}}
+@media (prefers-reduced-motion:reduce){.live i{animation:none}}
+.brand:has(+ .live:not([hidden])){margin-right:0}
 .slot{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--soft)}.slot .tabs button{padding:8px 14px}
 .tabs{display:flex;background:var(--panel);border-radius:999px;padding:4px}
 .tabs button{border:0;background:none;padding:8px 18px;border-radius:999px;font-weight:600;min-height:40px}
@@ -130,6 +136,7 @@ mark.flash.out{background:transparent;box-shadow:0 0 0 2px transparent;color:inh
 <header class="top">
   <div class="bar">
     <div class="brand"><i></i>Marketing FAT</div>
+    <div class="live" id="live" hidden title="People using the app right now"><i></i><span><b>1</b> online</span></div>
     <div class="slot" role="group" aria-label="Slot"><span>Slot</span><div class="tabs"><button id="sG1" aria-pressed="true">G1</button><button id="sG2" aria-pressed="false">G2</button></div></div>
     <div class="tabs" role="group" aria-label="View">
       <button id="tNotes" aria-pressed="true">Notes</button>
@@ -273,6 +280,15 @@ function fromHash(){let h=location.hash.slice(1);let m;
   if(m=h.match(/^notes-(\d)$/)){if(mod(m[1]))S.mod=m[1];S.view='notes'}
   else if(m=h.match(/^cards-(all|\d)$/)){S.deck=m[1];S.view='cards'}}
 fromHash();buildOrder();render();
+(function live(){
+  const el=$('live'),API=/(^|\.)vercel\.app$/.test(location.hostname)?'/api/live':'https://ritvic-marketing.vercel.app/api/live';
+  let id;try{id=localStorage.getItem('mmfat-live-id');if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('mmfat-live-id',id)}}catch(e){id=Math.random().toString(36).slice(2,14)}
+  const beat=async()=>{if(document.hidden)return;try{const r=await fetch(API+'?id='+id,{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(typeof j.live!=='number')throw 0;el.querySelector('b').textContent=j.live;el.hidden=false}catch(e){el.hidden=true}};
+  const leave=()=>{try{navigator.sendBeacon(API+'?leave=1&id='+id)}catch(e){}};
+  beat();setInterval(beat,30000);
+  document.addEventListener('visibilitychange',()=>document.hidden?leave():beat());
+  addEventListener('pagehide',leave);
+})();
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(/^((g1|g2)-)?(notes|cards)-/.test(h)){fromHash();buildOrder();render()}});
 addEventListener('resize',(()=>{let w=innerWidth>900;return()=>{const n=innerWidth>900;if(n!==w&&S.view==='notes'){w=n;notes()}}})());
 }
