@@ -2,7 +2,12 @@
 
 **Live:** https://ritvic-marketing.vercel.app
 
-A single-page study app for BMGT104L Marketing Management (VIT Chennai): complete theory notes for all modules plus 213 flashcards.
+A single-page study app for BMGT104L Marketing Management (VIT Chennai): complete theory notes and flashcards for two slots:
+
+- **G1** — built from the G1 lecture slides (71 sections, 213 flashcards)
+- **G2** — built only from the G2 slot's notes and prescribed textbook (75 sections, 183 flashcards)
+
+Use the **Slot** switch (G1 / G2) in the top bar; each slot keeps its own progress.
 
 ## Features
 
