@@ -117,8 +117,8 @@ kbd{font:600 12px Figtree;border:1px solid var(--line);border-radius:6px;padding
 .hit small{color:var(--soft);font-size:13px}
 .hit p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
 mark{background:color-mix(in srgb,var(--amber) 55%,transparent);color:inherit;border-radius:3px}
-mark.flash{background:#ffd400;color:#111;padding:0 2px;box-shadow:0 0 0 3px #ffd40066;transition:background-color .9s ease,box-shadow .9s ease,color .9s ease}
-mark.flash.out{background:transparent;box-shadow:0 0 0 3px transparent;color:inherit}
+mark.flash{background:#ffd400;color:#111;padding:0;margin:0;box-shadow:0 0 0 2px #ffd400;transition:background-color .9s ease,box-shadow .9s ease,color .9s ease}
+mark.flash.out{background:transparent;box-shadow:0 0 0 2px transparent;color:inherit}
 @media (prefers-reduced-motion:reduce){mark.flash{transition:none}}
 .empty{color:var(--soft);padding:30px 0}
 @media(max-width:900px){.notes{grid-template-columns:minmax(0,1fr)}.index{position:static;max-height:none;border:1px solid var(--line);border-radius:14px;padding:12px}.index details summary{font-weight:700;cursor:pointer;min-height:32px}html{scroll-padding-top:120px}}
@@ -172,7 +172,7 @@ function notes(){
   $('main').innerHTML=`<div class="notes"><aside class="index">${matchMedia('(max-width:900px)').matches?`<details><summary>Sections in this module (${m.subs.length})</summary>${idx}</details>`:`<h3>In this module</h3>${idx}`}</aside>
   <article><div class="mhead"><p>${m.n==='0'||m.n==='8'?'Guide':'Module '+m.n}</p><h1>${esc(m.t)}</h1><div class="lead">${m.lead}</div>
   <div class="meter"><div><i style="width:${p}%"></i></div>${m.subs.filter(s=>S.learned[s.id]).length} of ${m.subs.length} sections learned</div></div>
-  ${m.subs.map(s=>`<section class="sec" id="${s.id}"><h2>${esc(s.t)}<button class="learn ${S.learned[s.id]?'ok':''}" data-l="${s.id}">${S.learned[s.id]?'Learned ✓':'Mark learned'}</button></h2><div class="body">${s.h}</div></section>`).join('')}
+  ${m.subs.map(s=>`<section class="sec" id="${s.id}"><h2><span>${esc(s.t)}</span><button class="learn ${S.learned[s.id]?'ok':''}" data-l="${s.id}">${S.learned[s.id]?'Learned ✓':'Mark learned'}</button></h2><div class="body">${s.h}</div></section>`).join('')}
   <div class="pager">${prev?`<button class="btn" data-m="${prev.n}">← ${esc(prev.s)}</button>`:'<span></span>'}
   ${m.n>='1'&&m.n<='7'?`<button class="btn" data-deck="${m.n}">Flashcards for Module ${m.n}</button>`:''}
   ${next?`<button class="btn pri" data-m="${next.n}">${esc(next.s)} →</button>`:''}</div></article></div>`;
@@ -218,14 +218,14 @@ function search(t){
 }
 function flash(root,t){
   if(!root||!t)return null;const marks=[];
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('mark,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentNode;if(p.closest('mark,script,style,button'))return NodeFilter.FILTER_REJECT;const d=getComputedStyle(p).display;return /flex|grid/.test(d)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
   nodes.forEach(n=>{const v=n.nodeValue,lv=v.toLowerCase();let i=lv.indexOf(t);if(i<0)return;
     const f=document.createDocumentFragment();let last=0;
     while(i>=0){f.append(v.slice(last,i));const m=document.createElement('mark');m.className='flash';m.textContent=v.slice(i,i+t.length);f.append(m);marks.push(m);last=i+t.length;i=lv.indexOf(t,last)}
     f.append(v.slice(last));n.replaceWith(f)});
   setTimeout(()=>marks.forEach(m=>m.classList.add('out')),3000);
-  setTimeout(()=>marks.forEach(m=>{if(m.isConnected)m.replaceWith(document.createTextNode(m.textContent))}),4000);
+  setTimeout(()=>{marks.forEach(m=>{if(m.isConnected)m.replaceWith(document.createTextNode(m.textContent))});root.normalize()},4000);
   return marks[0]||null}
 function setSlot(sl){if(!ALL.slots[sl])return;S.slot=sl;D=ALL.slots[sl];if(!mod(S.mod))S.mod='1';S.deck='all';S.missed=false;buildOrder();save();$('q').value='';render();scrollTo({top:0})}
 function render(){
