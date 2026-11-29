@@ -117,6 +117,9 @@ kbd{font:600 12px Figtree;border:1px solid var(--line);border-radius:6px;padding
 .hit small{color:var(--soft);font-size:13px}
 .hit p{margin:6px 0 0;font-size:14.5px;color:var(--soft)}
 mark{background:color-mix(in srgb,var(--amber) 55%,transparent);color:inherit;border-radius:3px}
+mark.flash{background:#ffd400;color:#111;padding:0 2px;box-shadow:0 0 0 3px #ffd40066;transition:background-color .9s ease,box-shadow .9s ease,color .9s ease}
+mark.flash.out{background:transparent;box-shadow:0 0 0 3px transparent;color:inherit}
+@media (prefers-reduced-motion:reduce){mark.flash{transition:none}}
 .empty{color:var(--soft);padding:30px 0}
 @media(max-width:900px){.notes{grid-template-columns:minmax(0,1fr)}.index{position:static;max-height:none;border:1px solid var(--line);border-radius:14px;padding:12px}.index details summary{font-weight:700;cursor:pointer;min-height:32px}html{scroll-padding-top:120px}}
 @media(max-width:600px){.top{position:static}html{scroll-padding-top:16px}.bar{gap:10px}.brand{font-size:17px}.search{order:3;flex-basis:100%}.route{padding-top:4px;padding-bottom:8px}.st small{display:none}.track:before,.fill{top:17px}.chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.chip{flex:none}.index{top:auto}.acts{grid-template-columns:1fr 1fr}.acts .nav{display:none}.card{min-height:380px}.tabs button{padding:8px 13px}.search{max-width:none}table{font-size:13px}th,td{padding:7px 8px}}
@@ -203,8 +206,9 @@ function cardsView(){
   <div class="keys"><kbd>Space</kbd> flip · <kbd>←</kbd><kbd>→</kbd> move · <kbd>1</kbd> again · <kbd>2</kbd> got it</div></div>`;
 }
 function rate(v){if(pos>=order.length)return;const i=order[pos];CS()[i]=v;sessionDone[i]=v;save();pos++;flipped=false;cardsView()}
+let lastQ='';
 function search(t){
-  t=t.trim().toLowerCase();if(!t){render();return}
+  t=t.trim().toLowerCase();lastQ=t;if(!t){render();return}
   const re=new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
   const snip=s=>{const x=s.toLowerCase().indexOf(t);if(x<0)return'';const a=Math.max(0,x-60);return(a?'…':'')+esc(s.slice(a,x+t.length+90)).replace(re,m=>`<mark>${m}</mark>`)+'…'};
   const tmp=document.createElement('div');const hits=[];
@@ -212,6 +216,17 @@ function search(t){
   const ch=D.cards.filter(c=>(c.q+' '+c.a.join(' ')).toLowerCase().includes(t)).slice(0,30).map(c=>`<button class="hit" data-card="${c.i}"><small>Flashcard · Module ${c.m}</small><b>${esc(c.q)}</b><p>${snip(c.a.join(' · '))}</p></button>`);
   $('main').innerHTML=`<div class="deck"><h2>${hits.length+ch.length} results for “${esc(t)}”</h2>${hits.join('')}${ch.join('')}${hits.length+ch.length?'':'<p class="empty">No matches. Try a shorter word, like “BCG” or “Tesla”.</p>'}</div>`;
 }
+function flash(root,t){
+  if(!root||!t)return null;const marks=[];
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('mark,script,style')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{const v=n.nodeValue,lv=v.toLowerCase();let i=lv.indexOf(t);if(i<0)return;
+    const f=document.createDocumentFragment();let last=0;
+    while(i>=0){f.append(v.slice(last,i));const m=document.createElement('mark');m.className='flash';m.textContent=v.slice(i,i+t.length);f.append(m);marks.push(m);last=i+t.length;i=lv.indexOf(t,last)}
+    f.append(v.slice(last));n.replaceWith(f)});
+  setTimeout(()=>marks.forEach(m=>m.classList.add('out')),3000);
+  setTimeout(()=>marks.forEach(m=>{if(m.isConnected)m.replaceWith(document.createTextNode(m.textContent))}),4000);
+  return marks[0]||null}
 function setSlot(sl){if(!ALL.slots[sl])return;S.slot=sl;D=ALL.slots[sl];if(!mod(S.mod))S.mod='1';S.deck='all';S.missed=false;buildOrder();save();$('q').value='';render();scrollTo({top:0})}
 function render(){
   $('sG1').setAttribute('aria-pressed',S.slot==='G1');$('sG2').setAttribute('aria-pressed',S.slot==='G2');
@@ -230,8 +245,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.deck){S.deck=b.dataset.deck;S.missed=false;buildOrder();return go('cards')}
   if(b.dataset.l){const id=b.dataset.l;S.learned[id]?delete S.learned[id]:S.learned[id]=1;save();const y=scrollY;notes();route();scrollTo(0,y);return}
   if(b.dataset.go){e.preventDefault();document.getElementById(b.dataset.go)?.scrollIntoView({behavior:'smooth'});return}
-  if(b.dataset.jump){const[m,id]=b.dataset.jump.split('|');go('notes',{mod:m});setTimeout(()=>document.getElementById(id)?.scrollIntoView(),30);return}
-  if(b.dataset.card){const i=+b.dataset.card;S.deck=D.cards[i].m;S.missed=false;buildOrder();pos=Math.max(0,order.indexOf(i));return go('cards')}
+  if(b.dataset.jump){const[m,id]=b.dataset.jump.split('|');go('notes',{mod:m});const q=lastQ;setTimeout(()=>{const sec=document.getElementById(id);if(!sec)return;const first=flash(sec,q);(first||sec).scrollIntoView({block:first?'center':'start'})},30);return}
+  if(b.dataset.card){const i=+b.dataset.card;S.deck=D.cards[i].m;S.missed=false;buildOrder();pos=Math.max(0,order.indexOf(i));const c=D.cards[i],q=lastQ;flipped=!c.q.toLowerCase().includes(q)&&c.a.join(' ').toLowerCase().includes(q);go('cards');setTimeout(()=>{const el=$('card');if(el){flash(el,q);el.scrollIntoView({block:'center'})}},30);return}
   if(b.id==='shuf'){S.shuffle=!S.shuffle;buildOrder();save();return cardsView()}
   if(b.id==='miss'){S.missed=!S.missed;buildOrder();save();return cardsView()}
   if(b.id==='reset'){if(b.dataset.sure){const ids=D.cards.filter(x=>S.deck==='all'||x.m===S.deck).map(x=>x.i);ids.forEach(i=>delete CS()[i]);save();buildOrder();return cardsView()}b.dataset.sure=1;b.textContent='Tap again to reset';return}
